@@ -24,8 +24,6 @@ def handle_program_options():
 
     parser = argparse.ArgumentParser(description=twdd(descr),
                            formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('-i', '--input', required=True,
-                        help="Path to the SINCERE-DATA analysis folder used in the previous steps")
     parser.add_argument('-d', '--id', required=True,
                         help="ID for the sample, will be used to point to the correct files")
     parser.add_argument('-o', '--output', required=True,
@@ -51,6 +49,12 @@ def handle_program_options():
     parser.add_argument('-cs', '--confidence_score', required=False, default=0,
                         help="Kraken2 confidence score. See https://github.com/DerrickWood/kraken2/wiki/Manual#confidence-scoring for more details.")
     return parser.parse_args()
+
+def remove_sample(id_sample, message, logger, output_missing_file):
+    """ report the sample id of a missing sample and write the id and the corresponding error message to the missing file."""
+    with open(output_missing_file, 'a') as missf:
+        missf.write(id_sample + '\t' + message + '\n')
+        logger.info(f"Sample {id_sample} removed: {message}")
 
 def check_sample(id_sample,list_missing_id,logger):
     if id_sample in list_missing_id:
@@ -147,11 +151,11 @@ def genome_assembly(R1_file, R2_file, id_sample, suffix, assembly_dir, threads, 
     logger.info(f"The preliminary assembly can be found in : {assembly_dir}/{id_sample}_{suffix}_prelim_assembly.fasta")
     return f"{assembly_dir}/{id_sample}_{suffix}_raw_assembly.fasta"
 
-def contigs_cleaning(decontam_reads_R1, decontam_reads_R2, final_assembly, contaminants, id_sample, suffix, threads, logger, sample_out_dir, mem, sample_dir, bakta_db, kraken_db, confidence_score, annotation):
+def contigs_cleaning(decontam_reads_R1, decontam_reads_R2, final_assembly, contaminants, id_sample, suffix, threads, logger, mem, sample_dir, bakta_db, kraken_db, confidence_score, annotation):
     """perform taxonomic classification on contigs and decontamination based on the the contaminants list defined at the previous stage of the pipeline, intended to be optionnal, it will be implemented later on."""
     #specific variables
-    final_dir=f"{sample_out_dir}final_assembly"
-    cleaned_dir=f"{sample_out_dir}cleaned_assembly" #create the clean directory which will contain the final output of each sample.
+    final_dir=f"{sample_dir}final_assembly"
+    cleaned_dir=f"{sample_dir}cleaned_assembly" #create the clean directory which will contain the final output of each sample.
     try:
         os.makedirs(cleaned_dir)
     except:
@@ -203,11 +207,11 @@ def contigs_cleaning(decontam_reads_R1, decontam_reads_R2, final_assembly, conta
     return cleaned_assembly
 
 
-def junk_contig_analysis(decontam_reads_R1, decontam_reads_R2, final_assembly, cleaned_assembly, contaminants, id_sample, suffix, threads, logger, sample_out_dir, mem, sample_dir, bakta_db, platon_db, kraken_db, confidence_score, annotation):
+def junk_contig_analysis(decontam_reads_R1, decontam_reads_R2, final_assembly, cleaned_assembly, contaminants, id_sample, suffix, threads, logger, mem, sample_dir, bakta_db, platon_db, kraken_db, confidence_score, annotation):
     """extract the junk contigs for analysis"""
-    final_dir=f"{sample_out_dir}final_assembly"
-    junk_dir=f"{sample_out_dir}junk_contigs" #create the junk directory which will contain the final output of each sample.
-    cleaned_dir=f"{sample_out_dir}cleaned_assembly"
+    final_dir=f"{sample_dir}final_assembly"
+    junk_dir=f"{sample_dir}junk_contigs" #create the junk directory which will contain the final output of each sample.
+    cleaned_dir=f"{sample_dir}cleaned_assembly"
     kr_p_out=f"{final_dir}/kraken_raw_assembly_results"
     kr_p_rep=f"{final_dir}/kraken_raw_assembly_reports"
     try:
@@ -259,13 +263,12 @@ def junk_contig_analysis(decontam_reads_R1, decontam_reads_R2, final_assembly, c
             print(f"Bakta databases argument wasn't given, skipping bakta annotations.")
     return cleaned_assembly
 
-def process_sample(id_sample, path_input, suffix, kraken_db, run_dir, nb_threads, mem, previous_missing_id_list, output_missing_file, contaminants, bakta_db, platon_db, confidence_score, keep_junk, annotation):
+def process_sample(id_sample, suffix, kraken_db, run_dir, nb_threads, mem, previous_missing_id_list, output_missing_file, contaminants, bakta_db, platon_db, confidence_score, keep_junk, annotation):
     ###check missing sample
-    sample_dir=f"{path_input}/{id_sample}/"
-    sample_out_dir=f"{run_dir}{id_sample}/"
+    sample_dir=f"{run_dir}{id_sample}/"
     filter_dir=f"{sample_dir}filtered_reads"
     
-    log_file = f"{sample_out_dir}decontamination_{id_sample}_{suffix}.log"
+    log_file = f"{sample_dir}decontamination_{id_sample}_{suffix}.log"
     print(f"All prints will now be saved in {log_file} file.")
     
     if os.path.exists(log_file):    # generates a new file
@@ -332,22 +335,22 @@ def process_sample(id_sample, path_input, suffix, kraken_db, run_dir, nb_threads
     final_dir=f"{sample_dir}final_assembly"
 
     #read decontamination
-    decontam_reads_R1, decontam_reads_R2 = blacklist_filtering(filter_reads_R1, filter_reads_R2, id_sample, final_dir, kr_filter_out, filter_suffix, contaminants_str, kr_filter_rep, logger, sample_out_dir)
-    kr_deconta_out,kr_deconta_reports = launch_kraken(decontam_reads_R1, decontam_reads_R2, id_sample, final_dir, kraken_db, suffix, nb_threads, mem, logger, sample_out_dir, confidence_score)
+    decontam_reads_R1, decontam_reads_R2 = blacklist_filtering(filter_reads_R1, filter_reads_R2, id_sample, final_dir, kr_filter_out, filter_suffix, contaminants_str, kr_filter_rep, logger, sample_dir)
+    kr_deconta_out,kr_deconta_reports = launch_kraken(decontam_reads_R1, decontam_reads_R2, id_sample, final_dir, kraken_db, suffix, nb_threads, mem, logger, sample_dir, confidence_score)
     assembly_dir=f"{final_dir}/assembly"
 
     #run the final assembly on decontaminated reads.
     print(f"running final assembly in {assembly_dir}")
-    deconta_assembly=genome_assembly(decontam_reads_R1, decontam_reads_R2, id_sample, suffix, assembly_dir, nb_threads, logger, sample_out_dir)
+    deconta_assembly=genome_assembly(decontam_reads_R1, decontam_reads_R2, id_sample, suffix, assembly_dir, nb_threads, logger, sample_dir)
 
 
     print(f"running assembly cleaning")
-    cleaned_assembly=contigs_cleaning(decontam_reads_R1, decontam_reads_R2, deconta_assembly, contaminants_str, id_sample, suffix, nb_threads, logger, sample_out_dir, mem, sample_dir, bakta_db, kraken_db, confidence_score, annotation)
+    cleaned_assembly=contigs_cleaning(decontam_reads_R1, decontam_reads_R2, deconta_assembly, contaminants_str, id_sample, suffix, nb_threads, logger, mem, sample_dir, bakta_db, kraken_db, confidence_score, annotation)
 
     if keep_junk == True:
         logger.info("keep discarded option activated.")
-        junk_contig_analysis(decontam_reads_R1, decontam_reads_R2, deconta_assembly,cleaned_assembly, contaminants_str, id_sample, suffix, nb_threads, logger, sample_out_dir, mem, sample_dir, bakta_db, platon_db, kraken_db, confidence_score, annotation)
-    cleaned_dir=f"{path_input}/cleaned_assembly/"
+        junk_contig_analysis(decontam_reads_R1, decontam_reads_R2, deconta_assembly,cleaned_assembly, contaminants_str, id_sample, suffix, nb_threads, logger, mem, sample_dir, bakta_db, platon_db, kraken_db, confidence_score, annotation)
+    cleaned_dir=f"{run_dir}/cleaned_assembly/"
     assembly_dir=f"{cleaned_dir}assembly_fasta"
 
     try:
@@ -378,7 +381,6 @@ def process_sample(id_sample, path_input, suffix, kraken_db, run_dir, nb_threads
 if __name__ == "__main__":
     arguments = handle_program_options()
     list_missing_id = []
-    path_input = arguments.input
     id_sample = arguments.id
     output = arguments.output           
     suffix = arguments.name               ### only one output path and suffix as meta-analysis is performed
@@ -419,8 +421,8 @@ if __name__ == "__main__":
     else:
         print(f"WARNING: the directory {decontam_dir} does not exist, it is likely that the script Sincere-data_outlier_predictor.py have not been run on the samples prior to running this Script. As the meta analysis is required for this script to work properly is an important part of the pipeline you should run it before running this script again.")
         sys.exit()
-    input_missing_file=f"{path_input}/missing_id.txt"
-    output_missing_file=f"{output}/missing_id.txt"
+    input_missing_file=f"{output}/missing_id.txt"
+    output_missing_file=f"{output}/missing_id2.txt"
     try:
         with open(input_missing_file, 'r') as miss_f:
             previous_missing_id_list = [line.strip() for line in miss_f]
@@ -440,4 +442,4 @@ if __name__ == "__main__":
         else:
             print("ERROR, the sample directory do not exist, please check the path")
             sys.exit()
-    process_sample(id_sample, path_input, suffix, kraken_db, run_dir, nb_threads, mem, previous_missing_id_list, output_missing_file, contaminants, bakta_db, platon_db, confidence_score, keep_junk, annotation)
+    process_sample(id_sample, suffix, kraken_db, run_dir, nb_threads, mem, previous_missing_id_list, output_missing_file, contaminants, bakta_db, platon_db, confidence_score, keep_junk, annotation)

@@ -40,7 +40,7 @@ fi
 cmd_step1="python Sincere-data_reads_filtering.py -i $reads_dir -d ${myArray[${SLURM_ARRAY_TASK_ID}]} -o $run_dir -n $run_name -k $krk_db -b $bl_file -t $nb_threads -cs $confidence_score $mem"
 
 ##Optional step (Splashome analysis)
-cmd_sp="python splashome_filter.py -i $samples -o $run_dir -n $run_name -b $bl_file -ta $threshold_anomaly"
+cmd_sp="python splashome_filter.py -l $samples -o $run_dir -n $run_name -b $bl_file -ta $threshold_anomaly"
 
 bl_file_update="${run_dir}/meta_analysis/Blacklist_filter_update.txt"
 if [ "$splashome" = true ]
@@ -52,16 +52,16 @@ if [ "$splashome" = true ]
 fi
 
 ##Step 2 (Outlier prediction)
-cmd_step2="python Sincere-data_outlier_predictor.py -i $run_dir -d ${myArray[${SLURM_ARRAY_TASK_ID}]} -o $run_dir -n $run_name -k $krk_db -b $bl_file -t $nb_threads -cs $confidence_score $fo $splash $mem"
+cmd_step2="python Sincere-data_outlier_predictor.py -d ${myArray[${SLURM_ARRAY_TASK_ID}]} -o $run_dir -n $run_name -k $krk_db -b $bl_file -t $nb_threads -cs $confidence_score $fo $splash $mem"
 
 ##Step 3 (Meta analysis)
-cmd_step3="python Sincere-data_meta_analysis.py -i $samples -o $run_dir -n $run_name -b $bl_file -ts $threshold_sample -to $threshold_outlier -e $email"
+cmd_step3="python Sincere-data_meta_analysis.py -l $samples -o $run_dir -n $run_name -b $bl_file -ts $threshold_sample -to $threshold_outlier -e $email"
 
 ##Step 4 (Decontamination)
-cmd_step4="python Sincere-data_decontamination.py -i $run_dir -d ${myArray[${SLURM_ARRAY_TASK_ID}]} -o $run_dir -n $run_name -k $krk_db -c $contaminants -t $nb_threads -cs $confidence_score $bakta_cmd $mem $platon_cmd"
+cmd_step4="python Sincere-data_decontamination.py -d ${myArray[${SLURM_ARRAY_TASK_ID}]} -o $run_dir -n $run_name -k $krk_db -c $contaminants -t $nb_threads -cs $confidence_score $bakta_cmd $mem $platon_cmd"
 
 ##Optional step (Assembly filtering)
-cmd_af="python Sincere-data_assembly_filtering.py -i $samples -o $run_dir -n $run_name -t $nb_threads -co $completeness_threshold -ct $contamination_threshold"
+cmd_af="python Sincere-data_assembly_filtering.py -l $samples -o $run_dir -n $run_name -t $nb_threads -co $completeness_threshold -ct $contamination_threshold"
 
 #Script execution
 if [ "$conda_env" != "None" ]
