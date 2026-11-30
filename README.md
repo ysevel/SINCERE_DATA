@@ -206,7 +206,7 @@ This script was tested on the GenOuest cluster maybe it will need modifications 
 
 `-ba --bakta_db` The path to bakta database for genome annotation (required if `-a --annotation` option is enabled).
 
-`-j --keep_junk_contigs` If this option is selected the contigs discarded by the assembly cleaning will be stored and analyzed for possible mobile elements.
+`-j --keep_junk_contigs` If this option is selected the discarded contigs by the assembly cleaning will be stored and analyzed for possible mobile elements.
 
 `-af --assembly_filtering` Enable the optional assembly filtering step.
 
@@ -263,7 +263,7 @@ The main output for each step are described below. If you are only interested in
 ### Optional assembly filtering step
 - `cleaned_assembly/checkm/report_checkm_<run_name>.tsv` : CheckM report of all cleaned assemblies. 
 - `cleaned_assembly/checkm/report_filtered_checkm_<run_name>.tsv` : CheckM report of filtered assemblies. 
-- `cleaned_assembly/checkm/Filtered_samples_list_<run_name>.tsv` : List of samples that passed the completeness and contamination threshold. 
+- `cleaned_assembly/Filtered_samples_list_<run_name>.tsv` : List of samples that passed the completeness and contamination threshold. 
 - `cleaned_assembly/filtered_assembly` : Directory containing all filtered assemblies.
 - `cleaned_assembly/filtered_genes` : Directory containing all filtered assemblies aminoacid sequences of genes annotated by bakta.
 - `cleaned_assembly/filtered_genbanks` : Directory containing all filtered assemblies annotation by bakta in gbff format.
