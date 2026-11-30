@@ -34,7 +34,7 @@ After that, the read decontamination is performed in the fourth step of the work
 
 The final optional step of the workflow can filtered out low quality assembly. First, it will launch a global CheckM evaluation of all assemblies. Based on this evaluation, assemblies will be filtered out using two defined threshold for completeness and contamination. To be kept the assembly have to show a completeness higher (or equal) than the completeness threshold and a contamination lower (or equal) than the contamination threshold.
 
-![workflow_sincere-data-final](https://github.com/ysevel/SINCERE_DATA/tree/main/Image/Workflow.png)
+![workflow_sincere-data-final](https://github.com/ysevel/SINCERE_DATA/blob/main/Image/Workflow.png)
 
 ## Installation
 SINCERE-DATA doesn't need any installation. Scripts can be run as described in Usage section. However, dependencies need to be installed either in a conda environment or in your path (See [Dependencies](#dependencies) below). For KrakenTools, you only need to download the `extract_kraken_reads.py` script and put it in `SINCERE_DATA/scripts`. 
@@ -54,7 +54,7 @@ SINCERE-DATA doesn't need any installation. Scripts can be run as described in U
 - SAMtools V.1.21 + : <https://github.com/samtools/samtools>
 - SPAdes V.4.0.0 + : <https://github.com/ablab/spades>
 
-### Step or option dependant
+### Step or option dependent
 #### If using the `-a --annotation` in Step 4
 - bakta V.1.8.1 + : <https://github.com/oschwengers/bakta> 
 
@@ -206,7 +206,7 @@ This script was tested on the GenOuest cluster maybe it will need modifications 
 
 `-ba --bakta_db` The path to bakta database for genome annotation (required if `-a --annotation` option is enabled).
 
-`-j --keep_junk_contigs` If this option is selected the contigs discarded by the assembly cleaning will be stored and analyzed for possible mobile elements.
+`-j --keep_junk_contigs` If this option is selected the discarded contigs by the assembly cleaning will be stored and analyzed for possible mobile elements.
 
 `-af --assembly_filtering` Enable the optional assembly filtering step.
 
@@ -234,7 +234,7 @@ The main output for each step are described below. If you are only interested in
 
 ### Step 2 : Outlier prediction
 - `<sample_id>/decontamination/assembly/<sample_id>_<run_name>_prelim_assembly.fasta` : Preliminary assembly by SPAdes that will be use as a reference for the outlier detection. 
-- `<sample_id>/decontamination/align_reads/<sample_id>_<run_name>_sorted.bam` : Bowtie2 reads mapping on the preliminaly assembly to identify outlier regions.
+- `<sample_id>/decontamination/align_reads/<sample_id>_<run_name>_sorted.bam` : Bowtie2 reads mapping on the preliminary assembly to identify outlier regions.
 -  `<sample_id>/decontamination/outliers/<sample_id>_<run_name>_outliers.bed` : Identified outlier regions.
 - `<sample_id>/decontamination/<sample_id>_<run_name>_visu_cov.png` : Visual representation of the reads alignment on the preliminary assembly. 
 
@@ -263,7 +263,7 @@ The main output for each step are described below. If you are only interested in
 ### Optional assembly filtering step
 - `cleaned_assembly/checkm/report_checkm_<run_name>.tsv` : CheckM report of all cleaned assemblies. 
 - `cleaned_assembly/checkm/report_filtered_checkm_<run_name>.tsv` : CheckM report of filtered assemblies. 
-- `cleaned_assembly/checkm/Filtered_samples_list_<run_name>.tsv` : List of samples that passed the completeness and contamination threshold. 
+- `cleaned_assembly/Filtered_samples_list_<run_name>.tsv` : List of samples that passed the completeness and contamination threshold. 
 - `cleaned_assembly/filtered_assembly` : Directory containing all filtered assemblies.
 - `cleaned_assembly/filtered_genes` : Directory containing all filtered assemblies aminoacid sequences of genes annotated by bakta.
 - `cleaned_assembly/filtered_genbanks` : Directory containing all filtered assemblies annotation by bakta in gbff format.
@@ -273,7 +273,7 @@ The main output for each step are described below. If you are only interested in
 If you use SINCERE-DATA in your research, please cite this paper :
 > Mauger, S., Sevellec, Y., Carret, L., Robert, N., Monard, C., Thion, C., Jarassier, L., & Vandenkoornhuyse, P. (2025). Wet-lab preparation and automated dataset decontamination procedure for bacterial single-cell genomics. Methods in Ecology and Evolution, 16, 2819-2835. https://doi.org/10.1111/2041-210X.70170
 
-Please, don't forget to also cite all the other softwares used in SINCERE-DATA workflow :
+Please, don't forget to also cite all the other software used in SINCERE-DATA workflow :
 - bbmap : <https://github.com/bbushnell/BBTools>
 - bedtools : <https://doi.org/10.1093/bioinformatics/btq033>
 - bowtie2 : <https://doi.org/10.1038/nmeth.1923>
