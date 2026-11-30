@@ -209,7 +209,7 @@ def get_avg(list):
 #write_bed_file
 
 
-def outlier_predictor(name_bedfile, name_bedgraph, threshold, align_d, outlier_d, sample_id, out_suffix, kraken_db, logger, sample_dir, nb_threads, mem, confidence_score):
+def outlier_predictor(name_bedfile, name_bedgraph, threshold, align_d, outlier_d, sample_id, out_suffix, kraken_db, sample_dir, nb_threads, mem, confidence_score):
     """
     Input : 
         name_bedfile : String, name of the file to generate
@@ -225,11 +225,21 @@ def outlier_predictor(name_bedfile, name_bedgraph, threshold, align_d, outlier_d
     start = None
     nb_outlier=0       # number of regions with high cover depth
     passed=False     # by default, passed is false when the threshold hasn't been reached
-    #variables a tester(optionnel?)
     outlier_dir=outlier_d
     align_dir=align_d
-    id_sample=sample_id
     suffix=out_suffix
+    try:
+        os.makedirs(f"{outlier_dir}/outlier_fastq")
+    except:
+        print(f"Warning : sample directory {outlier_dir}/outlier_fastq already existing. Overwriting...")
+    try:
+        os.makedirs(f"{outlier_dir}/kraken_results")
+    except:
+        print(f"Warning : sample directory {outlier_dir}/kraken_results already existing. Overwriting...")
+    try:
+        os.makedirs(f"{outlier_dir}/kraken_reports")
+    except:
+        print(f"Warning : sample directory {output}/kraken_reports already existing. Overwriting...")
     with open(name_bedfile, 'w') as bedfile: 
         with open(name_bedgraph, 'r') as bedgraph: 
             nb_outlier=0       # number of regions with high cover depth
@@ -253,7 +263,7 @@ def outlier_predictor(name_bedfile, name_bedgraph, threshold, align_d, outlier_d
                         else :                          # else (i.e it's really a new exceeding region)
                             if (int(last_end) - int(last_start) > min_length):    # ... if the outlier is long enough...
                                 outlier_region=f"{the_contig}:{start}-{end}"
-                                process_outliers(align_dir, outlier_dir, sample_id, suffix, outlier_region, nb_outlier, kraken_db, logger, sample_dir, nb_threads, mem, confidence_score)
+                                process_outliers(align_dir, outlier_dir, sample_id, suffix, outlier_region, nb_outlier, kraken_db, sample_dir, nb_threads, mem, confidence_score)
                                 nb_outlier+=1                                 # ...the previous one is written...
                                 bedfile.write(f"{last_contig}\t{last_start}\t{last_end}\tregion_{nb_outlier}\n")
                             waiting = False                     # ...there's no longer a zone waiting for check
@@ -273,7 +283,7 @@ def outlier_predictor(name_bedfile, name_bedgraph, threshold, align_d, outlier_d
                     passed = False                                          # ...region ended,...
                     if (int(end) - int(start) > min_length):    # ... if the outlier is long enough...
                         outlier_region=f"{the_contig}:{start}-{end}"
-                        process_outliers(align_dir, outlier_dir, sample_id, suffix, outlier_region, nb_outlier, kraken_db, logger, sample_dir, nb_threads, mem, confidence_score)
+                        process_outliers(align_dir, outlier_dir, sample_id, suffix, outlier_region, nb_outlier, kraken_db, sample_dir, nb_threads, mem, confidence_score)
                         nb_outlier+=1                                             # ...counted as a new one...
                         bedfile.write(f"{the_contig}\t{start}\t{end}\tregion_{nb_outlier}\n") # ...and added to the file
                 if (int(line[3])<=threshold and passed):  # if cover ends exceeding the threshold...
@@ -287,25 +297,12 @@ def outlier_predictor(name_bedfile, name_bedgraph, threshold, align_d, outlier_d
             if waiting :    
                 if (int(last_end) - int(last_start) > min_length):    # ... if the outlier is long enough...    
                     outlier_region=f"{the_contig}:{last_start}-{last_end}"
-                    process_outliers(align_dir, outlier_dir, sample_id, suffix, outlier_region, nb_outlier, kraken_db, logger, sample_dir, nb_threads, mem, confidence_score)
+                    process_outliers(align_dir, outlier_dir, sample_id, suffix, outlier_region, nb_outlier, kraken_db, sample_dir, nb_threads, mem, confidence_score)
                     nb_outlier += 1                                                                   ##
                     bedfile.write(f"{last_contig}\t{last_start}\t{last_end}\tregion_{nb_outlier}\n")   ## if last outlier is saved in memory, print it
 
 
-#process_outliers
-def process_outliers(align_dir, outlier_dir, id_sample, suffix, outlier_region, nb_outlier, kraken_db, logger, sample_dir, nb_thread, mem, confidence_score):
-    try:
-        os.makedirs(f"{outlier_dir}/outlier_fastq")
-    except:
-        print(f"Warning : sample directory {outlier_dir}/outlier_fastq already existing. Overwriting...")
-    try:
-        os.makedirs(f"{outlier_dir}/kraken_results")
-    except:
-        print(f"Warning : sample directory {outlier_dir}/kraken_results already existing. Overwriting...")
-    try:
-        os.makedirs(f"{outlier_dir}/kraken_reports")
-    except:
-        print(f"Warning : sample directory {output}/kraken_reports already existing. Overwriting...")
+def process_outliers(align_dir, outlier_dir, id_sample, suffix, outlier_region, nb_outlier, kraken_db, sample_dir, nb_thread, mem, confidence_score):
     kr_out=f"{outlier_dir}/kraken_results/{id_sample}_{suffix}_{nb_outlier}_kr_results.txt"
     kr_rep=f"{outlier_dir}/kraken_reports/{id_sample}_{suffix}_{nb_outlier}_kr_reports.txt"
     cmd_mem = "--memory-mapping" if not mem else ""
@@ -318,7 +315,7 @@ def process_outliers(align_dir, outlier_dir, id_sample, suffix, outlier_region, 
     with open(log_outlier,'w') as log_outl:
         subprocess.run(cmd_samtools, stdout=log_outl,stderr=subprocess.STDOUT, shell=True)
         subprocess.run(cmd_sort, stdout=log_outl,stderr=subprocess.STDOUT, shell=True)
-        os.remove(f"{outlier_dir}/outlier_fastq/{id_sample}_{suffix}_outlier_{nb_outlier}.bam") #remove outliers bam file as this can be huge and is not usefull later
+        os.remove(f"{outlier_dir}/outlier_fastq/{id_sample}_{suffix}_outlier_{nb_outlier}.bam") #remove outliers bam file as this can be huge and is not useful later
         subprocess.run(cmd_bamtofastq, stdout=log_outl,stderr=subprocess.STDOUT, shell=True)
         #os.remove(f"{outlier_dir}/outlier_fastq/{id_sample}_{suffix}_outlier_{nb_outlier}_sorted.bam")
         subprocess.run(cmd_kr_outlier, stdout=log_outl,stderr=subprocess.STDOUT, shell=True)
@@ -395,7 +392,7 @@ def threshold_calculator (id_sample, suffix, align_dir, decontam_dir,logger, sam
             message=f"{id_sample}_{suffix}_bedgraph.tsv is empty"
             log_t.write(message)
             logger.error(message)
-            remove_sample(id_sample, message, logger, output_missing_file, missing_id)# ...remove the sample from thecollectipon          
+            remove_sample(id_sample, message, logger, output_missing_file, missing_id)# ...remove the sample from the collectipon          
         
     ### get values to define the threshold
         mean = get_avg(cover)
@@ -416,7 +413,7 @@ def threshold_calculator (id_sample, suffix, align_dir, decontam_dir,logger, sam
         ### writing bedfile
         outlier_bedfile = f"{outliers_dir}/{id_sample}_{suffix}_outliers.bed"
         sample_bedgraph = f"{align_dir}/{id_sample}_{suffix}_bedgraph.tsv"
-        outlier_predictor(outlier_bedfile, sample_bedgraph, threshold, align_dir, outliers_dir, id_sample, suffix,kraken_db, logger, sample_dir, nb_threads, mem, confidence_score)
+        outlier_predictor(outlier_bedfile, sample_bedgraph, threshold, align_dir, outliers_dir, id_sample, suffix,kraken_db, sample_dir, nb_threads, mem, confidence_score)
 
         ## writing and displaying results
         if get_Fasta == True: ### generates fasta files [option] 
@@ -560,5 +557,5 @@ if __name__ == "__main__":
     if os.path.exists(taxon_dir):
         print(f"sucessfully found the taxon directory: {taxon_dir}\n")
     else:
-        print(f"WARNING: the directory {taxon_dir} does not exist, it is likely that the script splashome_filter.py have not been run on the samples prior to running this Script. As the splahome_filter.py is an important part of the pipeline you should consider running it before running this script again.")
+        print(f"WARNING: the directory {taxon_dir} does not exist, it is likely that the splashome filter optional step with the script splashome_filter.py have not been run on the samples prior to running this script.")
     process_sample(id_sample, suffix, path_blacklist, kraken_db,mem, run_dir, nb_thread, get_Fasta, splash, confidence_score)
