@@ -144,7 +144,7 @@ python Sincere-data_assembly_filtering.py -l [sample_id_list.txt] -o [output_dir
                                           -ct [contamination threshold, default = 10])
 ```
 ### Slurm cluster specific usage
-We have developped scripts that permit a more easy usage for slurm cluster users with job parallelization to increase the computing speed. First, you need to go into the Slurm_scripts directory :
+We have developed scripts that permit a more easy usage for slurm cluster users with job parallelization to increase the computing speed. First, you need to go into the Slurm_scripts directory :
 ```bash
 cd Slurm_scripts
 ```
@@ -160,7 +160,7 @@ This script was tested on the GenOuest cluster maybe it will need modifications 
 
 `-l --sample_list` Path to the file containing all the samples name (one per line).
 
-`-e --email` An email adress to be provided to Entrez as it is required to use E-utilities.
+`-e --email` An email address to be provided to Entrez as it is required to use E-utilities.
 
 `-o --output` Path to the output directory (directory of the SINCERE-DATA analysis). If running SINCERE-DATA step by step this parameter should always be the same in all steps.
 
@@ -184,7 +184,7 @@ This script was tested on the GenOuest cluster maybe it will need modifications 
 #### Kraken2
 `-cs --confidence_score` (default=0) Kraken2 confidence score. See <https://github.com/DerrickWood/kraken2/wiki/Manual#confidence-scoring> for more details.
 
-`-m --mem` Allow Kraken to run on memory (otherwise Kraken2 will run with the `--memory-mapping` option that avoid loading Kraken database into the memory but require significantly higher computation time. If you want to load Kraken2 database into the memory best to make sure you allocated enough memory the PFPplus kraken2 database require 300G and the nt database 750G to run properly for example) (see kraken2 manual for more informations).
+`-m --mem` Allow Kraken to run on memory (otherwise Kraken2 will run with the `--memory-mapping` option that avoid loading Kraken database into the memory but require significantly higher computation time. If you want to load Kraken2 database into the memory best to make sure you allocated enough memory the PFPplus kraken2 database require 300G and the nt database 750G to run properly for example) (see kraken2 manual for more information).
 
 #### Thresholds
 `-ta --thres_anomaly` (default=1) Must be a value between 0 and 1, indicate the proportion of the sample allowed to present the same main taxa in the splashome filter step. For no verification of this parameter keep the default threshold at 1. (Only used if `-sp --splashome` option is enabled)
@@ -213,7 +213,7 @@ This script was tested on the GenOuest cluster maybe it will need modifications 
 `-p --platon_db ` The path to platon database for plasmid identification (required if `-j --keep_junk_contigs` option is enabled).
 
 #### If running step by step (For step 2)
-`--splash` Use this option if you performed the splashome analysis functionnality of the pipeline and if it returned a splashome event: use this dataset as your own risk as it is likely too heavily contaminated to be of any value.
+`--splash` Use this option if you performed the splashome analysis functionality of the pipeline and if it returned a splashome event: use this dataset as your own risk as it is likely too heavily contaminated to be of any value.
 
 ## Main output
 After running SINCERE-DATA, you will find a directory for each sample submitted which contains multiple results for all analysis. You will also find two others directories : 
@@ -248,7 +248,7 @@ The main output for each step are described below. If you are only interested in
 - `<sample_id>/final_assembly/assembly` : Directory containing the SPAdes assembly of the decontaminated reads. 
 - `<sample_id>/final_assembly/kraken_raw_assembly_results` : Directory containing the Kraken2 result file for contigs from the decontaminated reads assembly.
 - `<sample_id>/final_assembly/kraken_raw_assembly_reports` : Directory containing the Kraken2 report file for contigs from the decontaminated reads assembly.
-- `<sample_id>/cleaned_assembly/<sample_id>_<run_name>_cleaned_assembly.fasta` : Final cleaned assembly after removal of contaminanted contigs from the previous assembly. 
+- `<sample_id>/cleaned_assembly/<sample_id>_<run_name>_cleaned_assembly.fasta` : Final cleaned assembly after removal of contaminated contigs from the previous assembly. 
 - `<sample_id>/cleaned_assembly/quast` : Directory containing the QUAST analysis of the cleaned assembly. 
 - `<sample_id>/cleaned_assembly/kraken_raw_assembly_results` : Directory containing the Kraken2 result file for contigs from the cleaned assembly.
 - `<sample_id>/cleaned_assembly/kraken_raw_assembly_reports` : Directory containing the Kraken2 report file for contigs from the cleaned assembly.
