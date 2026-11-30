@@ -1,24 +1,24 @@
 #SINCERE-DATA configuration file
-##Global required parameters
-###Path to SINCERE_DATA scripts
-sincere_path="path_to_sincere_scripts"
-
-###Directory containing the reads (-i for step 1)
+##Required parameters
+###Directory containing the reads (-i)
 reads_dir="path_to_trimmed_reads_folder"
 
-###Running directory for sincere data (-i for steps 2 and 4 ; -o for all steps)
+###Running directory for sincere data (-o)
 run_dir="path_to_sincere_working_directory_folder"
 
-###List of sample file name to use for the analysis (-i for splashome filter, step 3 and assembly filtering ; used for getting -d parameters for steps 1, 2 and 4)
+###List of sample file name to use for the analysis (-l)
 samples="path_to_sample_list.txt"
 
 ###Kraken database directory (-k)
 krk_db="path_to_kraken_database"
 
-###Name to use for the run (-n)
-run_name="Sincere_run_name"
+###Email (-e)
+email="email"
 
 ##Global optional parameters
+###Name to use for the run (-n)
+run_name="Sincere_run"
+
 ###Kraken2 confidence score (-cs)
 confidence_score=0
 
@@ -33,7 +33,7 @@ nb_threads=1
 
 ##Step-specific parameters
 ###Splashome filter step specific parameters
-####Enable or disable this step
+####Enable or disable this step (-sp)
 splashome=true #Modify to 'false' if you don't wish to run this step
 
 ####Threshold anomaly for splashome filter step (-ta)
@@ -44,9 +44,6 @@ threshold_anomaly=1
 fasta_outliers=true #Modify to 'false' if you don't wish to use this parameter
 
 ###Step 3 specific parameters
-####Email (required) (-e)
-email="email"
-
 ####Sample threshold (-ts)
 threshold_sample=0.1
 
@@ -58,7 +55,7 @@ threshold_outlier=0.2
 contaminants=${run_dir}/meta_analysis/contaminants_${run_name}.txt #By default, using the contaminant file produced by the workflow, modify it if you want to use another file or put 'None' if you don't wish to use any
 
 ####Enable or disable bakta annotation (-a)
-annotation=true #Modify to 'false' if you don't wish to use this parameter
+annotation=false #Modify to 'true' if you wish to use this parameter
 bakta_db="path_to_bakta_db" #Path to bakta database (-ba)
 
 ####Enable or disable junk contigs analysis (-j)
@@ -66,7 +63,7 @@ junk_analysis=false #Modify to 'true' if you wish to use this parameter
 platon_db="path_to_platon_db" #Path to platon database (-p)
 
 ###Assembly filtering step specific parameters
-####Enable or disable this step
+####Enable or disable this step (-af)
 assembly_filtering=true #Modify to 'false' if you don't wish to run this step
 
 ####Completeness threshold (-co)

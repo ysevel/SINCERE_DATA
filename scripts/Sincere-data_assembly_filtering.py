@@ -15,7 +15,7 @@ def handle_program_options():
 
     parser = argparse.ArgumentParser(description=twdd(descr),
                            formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('-i', '--input', required=True,
+    parser.add_argument('-l', '--sample_list', required=True,
                         help="Path to index file of samples to process.")
     parser.add_argument('-o', '--output', required=True,
                         help="Output path where directories will be built.")
@@ -24,9 +24,9 @@ def handle_program_options():
     parser.add_argument('-t', '--threads', type=int ,default=1,
                         help="Number of threads")
     parser.add_argument('-co', '--completeness_threshold', required=False, type=int, default=50,
-                        help="Must be a integer between 0 and 100, indicate the minimum completeness percentage to keep the assembly evaluated by CheckM.")
+                        help="Must be an integer between 0 and 100, indicate the minimum completeness percentage to keep the assembly evaluated by CheckM.")
     parser.add_argument('-ct', '--contamination_threshold', required=False, type=int, default=10,
-                        help="Must be a integer between 0 and 100, indicate the maximum contamination percentage to keep the assembly evaluated by CheckM.")
+                        help="Must be an integer between 0 and 100, indicate the maximum contamination percentage to keep the assembly evaluated by CheckM.")
     return parser.parse_args()
 
 
@@ -105,12 +105,13 @@ def cleaned_assembly_filtering(output, suffix, nb_threads, completeness_threshol
 
 
 #variable initiation
-arguments = handle_program_options()
-path_index_file = arguments.input
-output = arguments.output           
-suffix = arguments.name
-nb_threads = arguments.threads
-completeness_threshold = arguments.completeness_threshold
-contamination_threshold = arguments.contamination_threshold
+if __name__ == "__main__":
+    arguments = handle_program_options()
+    path_index_file = arguments.sample_list
+    output = arguments.output           
+    suffix = arguments.name
+    nb_threads = arguments.threads
+    completeness_threshold = arguments.completeness_threshold
+    contamination_threshold = arguments.contamination_threshold
 
-cleaned_assembly_filtering(output, suffix, nb_threads, completeness_threshold, contamination_threshold)
+    cleaned_assembly_filtering(output, suffix, nb_threads, completeness_threshold, contamination_threshold)

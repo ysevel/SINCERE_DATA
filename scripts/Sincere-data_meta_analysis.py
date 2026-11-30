@@ -23,7 +23,7 @@ def handle_program_options():
 
     parser = argparse.ArgumentParser(description=twdd(descr),
                            formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('-i', '--input', required=True,
+    parser.add_argument('-l', '--sample_list', required=True,
                         help="Path to index file of samples to process.")
     parser.add_argument('-o', '--output', required=True,
                         help="Output path where directories will be built")
@@ -41,13 +41,7 @@ def handle_program_options():
                         help='An email adress to be provided to Entrez as it is required to use E-utilities.')
     return parser.parse_args()
 
-def remove_sample(id_sample,error):
-    with open(missing_file, 'a') as missf:
-        missf.write(id_sample + '\t' + error)
-        missing_id.append(id_sample)
-        print(id_sample)
-
-def check_missing_samples(path_index_file,path_missing_file):
+def check_missing_samples(path_index_file, path_missing_file):
     try :
         with open(path_index_file, 'r') as id_f: 
             lines = id_f.readlines()
@@ -82,7 +76,8 @@ def count_taxa_outliers(list_outliers):
             else :
                 taxas_found[taxa] = 1
     return taxas_found
-def meta_analysis(taxas_outliers, df_main_samples, dico_convert, suffix):
+
+def meta_analysis(taxas_outliers, df_main_samples, dico_convert):
     """ 
     Input : 
         taxas_outliers : Ordered dictionnary of taxa names (keys) and their occurrency in samples' outliers (values)
@@ -152,7 +147,7 @@ def taxName2taxID(list_names,email):
 arguments = handle_program_options()
 list_id=[]
 list_missing_id = []
-path_index_file = arguments.input
+path_index_file = arguments.sample_list
 output = arguments.output           
 suffix = arguments.name               ### only one output path and suffix as meta-analysis is performed
 path_blacklist = arguments.blacklist
@@ -304,7 +299,7 @@ if err :
     print("taxas with a * have several taxas IDs referenced that will be used for decontamination. Others don't have any ID proposed \n")
     # print(dico_convert)
 #creation of metanalyse report
-df_meta = meta_analysis(taxas_found, df_main_samples, taxas_id, suffix)
+df_meta = meta_analysis(taxas_found, df_main_samples, taxas_id)
 meta_file = f"{taxon_dir}results_meta_analysis_{suffix}.csv"
 df_meta.to_csv(meta_file, header=True)
 print(f"Results of meta-analysis available in file : \n{meta_file} \n")

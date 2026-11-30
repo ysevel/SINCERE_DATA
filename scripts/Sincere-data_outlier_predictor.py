@@ -28,8 +28,6 @@ def handle_program_options():
 
     parser = argparse.ArgumentParser(description=twdd(descr),
                            formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('-i', '--input', required=True,
-                        help="Path to the SINCERE-DATA analysis folder used in the previous step(s).")
     parser.add_argument('-d', '--id', required=True,
                         help="ID for the sample, will be used to point to the correct files.")
     parser.add_argument('-o', '--output', required=True,
@@ -47,7 +45,7 @@ def handle_program_options():
     parser.add_argument('-b', '--blacklist', required=False ,default=None,
                         help="Path to a blacklist file containing the taxon that should be systematically removed from the dataset (one taxid per line). Carefull it will eliminate all the children taxa as well!")
     parser.add_argument('--splash', action='store_true',
-                        help='Use this option if you performed the step 2 of the pipeline and if it returned a splashome event: use this dataset as your own risk as it is likely too heavily contaminated to be of any value, run at your own risks.')
+                        help='Use this option if you performed the splashome filter step of the pipeline and if it returned a splashome event: use this dataset as your own risk as it is likely too heavily contaminated to be of any value, run at your own risks.')
     parser.add_argument('-cs', '--confidence_score', required=False, default=0,
                         help="Kraken2 confidence score. See https://github.com/DerrickWood/kraken2/wiki/Manual#confidence-scoring for more details.")
     return parser.parse_args()
@@ -61,21 +59,23 @@ def remove_sample(id_sample, error, logger, missing_file, missing_id):
     logger.error(f"Sample {id_sample} removed: {error}")
 
 
-def check_sample(id_sample,missing_file,logger):
+def check_sample(id_sample, missing_file, logger):
+    missing_id = []
     try: 
         with open(missing_file,'r') as miss_f:
             miss_lines = miss_f.readlines()
             for line in miss_lines:
                 line=line.strip()
-                list_missing_id.append(line)
+                missing_id.append(line)
     except:
         logger.info("there is not missing file yet, the analysis will run on the complete dataset")
         return
-    if id_sample in list_missing_id:
+    if id_sample in missing_id:
         logger.warning(f"{id_sample} has been found missing in previous steps and will been ignored, exiting.\n")
         sys.exit()
     else:
         logger.info(f"processing on preliminary assembly on {id_sample}\n")
+        return missing_id
 
 
 def check_reads(path_input, id_sample, logger, missing_file, missing_id):
@@ -348,7 +348,7 @@ def get_visu_cov(cover, threshold, fig_name, id_file):
 
 
 #fonction threshold
-def threshold_calculator (id_sample, suffix, align_dir, decontam_dir,logger, sample_dir, kraken_db, get_Fasta, nb_threads, mem, output_missing_file, confidence_score):
+def threshold_calculator (id_sample, suffix, align_dir, decontam_dir,logger, sample_dir, kraken_db, get_Fasta, nb_threads, mem, output_missing_file, confidence_score, missing_id):
     """ This fonction calculate the z-score threshold on coverage in order to find outliers regions in the preliminary assembly. The mean coverage for the whole assembled is computed and Z-score calculaed, outlier regions are determined as region with a coverage equal or supperior to 2 std over the mean coverage (mean + 2*std)"""
     outliers_dir=f"{decontam_dir}/outliers"
     df_summary = pd.DataFrame(columns=['file', 'mean', 'max', 'standard error', 'length', 'threshold'])
@@ -371,21 +371,21 @@ def threshold_calculator (id_sample, suffix, align_dir, decontam_dir,logger, sam
                     except:
                         message=f"position values not recognized in line {line_nb} :\n{line}\naborting\n"
                         log_t.write(message)
-                        remove_sample(id_sample, message, logger, output_missing_file, current_missing_id_list)
+                        remove_sample(id_sample, message, logger, output_missing_file, missing_id)
                     while begin < end :
                         try : 
                             cover.append(int(line[3]))
                             begin+=1
                         except :
                             error=(f"coverage column not found, or invalid data, at line {line}; aborting\n")
-                            remove_sample(id_sample, error, logger, output_missing_file, current_missing_id_list)
+                            remove_sample(id_sample, error, logger, output_missing_file, missing_id)
                             continue
                     line = bedg.readline()
                     line_nb += 1
         except :
             message=f"ERROR : bedgraph file could not be opened for {id_sample}, check the log file if bedgraph generation failed\n"
             log_t.write(message)  
-            remove_sample(id_sample, message, logger, output_missing_file, current_missing_id_list)
+            remove_sample(id_sample, message, logger, output_missing_file, missing_id)
 
         try : 
             maxi=max(cover)     
@@ -395,7 +395,7 @@ def threshold_calculator (id_sample, suffix, align_dir, decontam_dir,logger, sam
             message=f"{id_sample}_{suffix}_bedgraph.tsv is empty"
             log_t.write(message)
             logger.error(message)
-            remove_sample(id_sample, message, logger, output_missing_file, current_missing_id_list)# ...remove the sample from thecollectipon          
+            remove_sample(id_sample, message, logger, output_missing_file, missing_id)# ...remove the sample from thecollectipon          
         
     ### get values to define the threshold
         mean = get_avg(cover)
@@ -431,7 +431,7 @@ def threshold_calculator (id_sample, suffix, align_dir, decontam_dir,logger, sam
 
 
 
-def process_sample(id_sample, path_input, suffix, path_blacklist, kraken_db, mem, run_dir,nb_threads,get_Fasta,splash,confidence_score):
+def process_sample(id_sample, suffix, path_blacklist, kraken_db, mem, run_dir, nb_threads, get_Fasta, splash, confidence_score):
     ###check missing sample
     missing_file=f"{run_dir}missing_id.txt"
     sample_dir=f"{run_dir}{id_sample}/"
@@ -455,18 +455,14 @@ def process_sample(id_sample, path_input, suffix, path_blacklist, kraken_db, mem
     
     logger.info(f"Processing sample: {id_sample}")
     missing_file = f"{run_dir}missing_id.txt"
-    check_sample(id_sample, missing_file, logger)
+    missing_id = check_sample(id_sample, missing_file, logger)
     #folder verification
     if os.path.exists(sample_dir):
         logger.info(f"Running the outlier detection for {id_sample} in {sample_dir} directory")
         logger.info(f"Successfully found {id_sample}, proceding to read analysis.")
     else:
-        if id_sample in missing_id:
-            logger.warning("the sample was removed from previous step of the pipeline, ignoring the sample")
-            sys.exits()
-        else:
-            logger.error("ERROR, the sample directory do not exist, please check the path")
-            sys.exit()
+        logger.error("ERROR, the sample directory do not exist, please check the path")
+        sys.exit()
 
     #reads to use
     reads_dir=f"{sample_dir}filtered_reads/reads"
@@ -534,7 +530,7 @@ def process_sample(id_sample, path_input, suffix, path_blacklist, kraken_db, mem
     logger.info(f"running reads alignement for {id_sample}")
     genome_bed=genome_alignement(filter_reads_R1, filter_reads_R2,prelim_assembly ,id_sample, suffix, decontam_dir, nb_thread,logger, sample_dir)
     logger.info(f"calculating threshold for {id_sample}")
-    threshold=threshold_calculator (id_sample, suffix, align_dir, decontam_dir,logger, sample_dir, kraken_db, get_Fasta, nb_threads, mem, missing_file, confidence_score)
+    threshold=threshold_calculator(id_sample, suffix, align_dir, decontam_dir,logger, sample_dir, kraken_db, get_Fasta, nb_threads, mem, missing_file, confidence_score, missing_id)
     logger.info(f"the threshold for {id_sample} is {threshold}")
     logger.info(f"script end for sample {id_sample}") #print the end time of the script, in order to have easy access to the total time the script ran.
 
@@ -542,7 +538,6 @@ def process_sample(id_sample, path_input, suffix, path_blacklist, kraken_db, mem
 if __name__ == "__main__":
     arguments = handle_program_options()
     #parse the argument, most of them would correspond to previous step of this pipeline.
-    path_input = arguments.input
     id_sample = arguments.id
     output = arguments.output           
     suffix = arguments.name               ### only one output path and suffix as meta-analysis is performed should be the same as in the previous step of the workflow
@@ -566,5 +561,4 @@ if __name__ == "__main__":
         print(f"sucessfully found the taxon directory: {taxon_dir}\n")
     else:
         print(f"WARNING: the directory {taxon_dir} does not exist, it is likely that the script splashome_filter.py have not been run on the samples prior to running this Script. As the splahome_filter.py is an important part of the pipeline you should consider running it before running this script again.")
-    missing_id = []
-    process_sample(id_sample, path_input,suffix, path_blacklist, kraken_db,mem, run_dir,nb_thread,get_Fasta,splash,confidence_score)
+    process_sample(id_sample, suffix, path_blacklist, kraken_db,mem, run_dir, nb_thread, get_Fasta, splash, confidence_score)
